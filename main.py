@@ -50,11 +50,42 @@ class Player:
         pygame.draw.rect(screen, self.color, self.get_rect())
 
 
+# Enemy class
+class Enemy:
+    def __init__(self):
+        self.x = 600
+        self.y = 300
+        self.size = 40
+        self.speed = 2
+        self.color = (220, 50, 50)
+
+    def get_rect(self):
+        return pygame.Rect(
+            self.x, self.y, self.size, self.size
+        )
+
+    def move_towards_player(self, player):
+        if self.x < player.x:
+            self.x += self.speed
+        elif self.x > player.x:
+            self.x -= self.speed
+
+        if self.y < player.y:
+            self.y += self.speed
+        elif self.y > player.y:
+            self.y -= self.speed
+
+    def draw(self, screen):
+        pygame.draw.rect(
+            screen,
+            self.color,
+            self.get_rect()
+        )
+
+
+
 # Enemy settings
-enemy_x = 600
-enemy_y = 300
-enemy_size = 40
-enemy_speed = 2
+enemy = Enemy()
 
 # Tile settings
 TILE_SIZE = 40
@@ -125,16 +156,8 @@ while running:
       coin for coin in coins
       if not player_rect.colliderect(coin)
   ]
-        # Enemy AI - chase the player
-    if enemy_x < player.x:
-        enemy_x += enemy_speed
-    elif enemy_x > player.x:
-        enemy_x -= enemy_speed
-
-    if enemy_y < player.y:
-        enemy_y += enemy_speed
-    elif enemy_y > player.y:
-        enemy_y -= enemy_speed
+    # Enemy AI - chase the player
+    enemy.move_towards_player(player)
 
     # Draw background
     screen.fill((25, 25, 35))
@@ -169,11 +192,7 @@ while running:
     screen.blit(health_text, (10, 45))
 
     # Draw enemy
-    pygame.draw.rect(
-        screen,
-        (220, 50, 50),
-        (enemy_x, enemy_y, enemy_size, enemy_size)
-    ) 
+    enemy.draw(screen)
 
     # Draw player
     player.draw(screen)
