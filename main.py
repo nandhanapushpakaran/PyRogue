@@ -162,6 +162,41 @@ wall_rects.append(pygame.Rect(200, 200, 160, 40))
 wall_rects.append(pygame.Rect(480, 320, 40, 120))
 wall_rects.append(pygame.Rect(280, 440, 120, 40))
 
+def reset_game():
+    global player, enemies, enemy_health
+    global coins, score, health, game_won
+    global last_damage_time
+
+    # Reset player
+    player = Player()
+
+    # Reset enemies
+    enemies = [Enemy(), Enemy(), Enemy()]
+
+    enemies[0].x, enemies[0].y = 600, 300
+    enemies[1].x, enemies[1].y = 200, 100
+    enemies[2].x, enemies[2].y = 600, 450
+
+    enemy_health = [30, 30, 30]
+
+    # Restore coins
+    coins = [
+        pygame.Rect(120, 120, 20, 20),
+        pygame.Rect(400, 160, 20, 20),
+        pygame.Rect(600, 240, 20, 20),
+        pygame.Rect(160, 400, 20, 20),
+    ]
+
+    # Reset score and health
+    score = 0
+    health = 100
+    game_won = False
+
+    last_damage_time = 0
+
+
+running = True
+
 
 running = True
 
@@ -177,62 +212,72 @@ while running:
             if event.key == pygame.K_SPACE:
                 space_pressed = True
 
-    # Player movement
-    keys = pygame.key.get_pressed()
-    player.move(keys, wall_rects)
+            if event.key == pygame.K_r:
+                if game_won or health <= 0:
+                    reset_game()
 
-    # Player attack - only when Spacebar is pressed
-    if space_pressed:
-        print("SPACEBAR ATTACK DETECTED")
-        for i, enemy in enumerate(enemies):
-            if enemy_health[i] > 0:
-                if player.get_rect().colliderect(enemy.get_rect()):
-                    enemy_health[i] = max(
-                        0, enemy_health[i] - attack_damage
+    # Only run gameplay when the game is active
+    if not game_won and health > 0:
+
+        # Player movement
+        keys = pygame.key.get_pressed()
+        player.move(keys, wall_rects)
+
+        # Player attack
+        if space_pressed:
+            for i, enemy in enumerate(enemies):
+                if enemy_health[i] > 0:
+                    if player.get_rect().colliderect(enemy.get_rect()):
+                        enemy_health[i] = max(
+                            0, enemy_health[i] - attack_damage
+                        )
+                        print(f"Enemy {i + 1} health: {enemy_health[i]}")
+                        break
+
+        # Collect coins
+        player_rect = player.get_rect()
+
+        collected_coins = [
+            coin for coin in coins
+            if player_rect.colliderect(coin)
+        ]
+
+        score += len(collected_coins)
+
+        coins = [
+            coin for coin in coins
+            if not player_rect.colliderect(coin)
+        ]
+
+        # Check victory
+        if len(coins) == 0:
+            game_won = True
+
+        # Enemy AI
+        enemy_offsets = [
+            (-60, 0),
+            (60, 0),
+            (0, -60)
+        ]
+
+        if not game_won:
+            for i, enemy in enumerate(enemies):
+                if enemy_health[i] > 0:
+                    offset_x, offset_y = enemy_offsets[i]
+                    enemy.move_towards_player(
+                        player, offset_x, offset_y, wall_rects
                     )
-                    print(f"Enemy {i + 1} health: {enemy_health[i]}")
-                    break
 
-    # Collect coins
-    player_rect = player.get_rect()
+        # Enemy collision and player damage
+        if not game_won:
+            current_time = pygame.time.get_ticks()
 
-    collected_coins = [
-        coin for coin in coins
-        if player_rect.colliderect(coin)
-    ]
-
-    score += len(collected_coins)
-
-    coins = [
-        coin for coin in coins
-        if not player_rect.colliderect(coin)
-    ]
-    # Check if all coins have been collected
-    if len(coins) == 0:
-       game_won = True
-
-    # Enemy AI
-    enemy_offsets = [
-    (-60, 0),
-    (60, 0),
-    (0, -60)
-    ]
-    if not game_won:
-     for i, enemy in enumerate(enemies):
-       if enemy_health[i] > 0:
-           offset_x, offset_y = enemy_offsets[i]
-           enemy.move_towards_player(player, offset_x, offset_y)
-
-    # Enemy collision and player damage
-    if not game_won:
-     current_time = pygame.time.get_ticks()
-
-     for i, enemy in enumerate(enemies):
-        if enemy_health[i] > 0:
-            if player.get_rect().colliderect(enemy.get_rect()):
-                if current_time - last_damage_time >= damage_cooldown:
-                    health -= enemy_damage
-                    last_damage_time = current_time
+            for i, enemy in enumerate(enemies):
+                if enemy_health[i] > 0:
+                    if player.get_rect().colliderect(enemy.get_rect()):
+                        if current_time - last_damage_time >= damage_cooldown:
+                            health -= enemy_damage
+                            last_damage_time = current_time
 
     # Draw background
     screen.fill((25, 25, 35))
@@ -267,52 +312,67 @@ while running:
     )
     screen.blit(health_text, (10, 45))
 
-    # Display victory message
-    if game_won:
-        win_font = pygame.font.Font(None, 80)
-        win_text = win_font.render(
-            "YOU WIN!", True, (0, 255, 0)
-        )
-
-        win_rect = win_text.get_rect(
-            center=(WIDTH // 2, HEIGHT // 2)
-        )
-
-        screen.blit(win_text, win_rect)
-
     # Draw enemies
     for i, enemy in enumerate(enemies):
         if enemy_health[i] > 0:
             enemy.draw(screen)
 
-    # All enemies defeated
-    if all(hp <= 0 for hp in enemy_health):
-        defeated_text = font.render(
-            "ALL ENEMIES DEFEATED!",
-            True,
-            (255, 255, 0)
-        )
-        screen.blit(
-            defeated_text,
-            (WIDTH // 2 - 170, HEIGHT // 2 - 50)
-        )
+    # Draw player
+    player.draw(screen)
 
-    # Game over
-    if health <= 0:
+    # Victory screen
+    if game_won:
+        win_font = pygame.font.Font(None, 80)
+        win_text = win_font.render(
+            "YOU WIN!", True, (0, 255, 0)
+        )
+        win_rect = win_text.get_rect(
+            center=(WIDTH // 2, HEIGHT // 2 - 30)
+        )
+        screen.blit(win_text, win_rect)
+
+        restart_text = font.render(
+            "Press R to restart", True, (255, 255, 255)
+        )
+        restart_rect = restart_text.get_rect(
+            center=(WIDTH // 2, HEIGHT // 2 + 40)
+        )
+        screen.blit(restart_text, restart_rect)
+
+    # Game over screen
+    elif health <= 0:
         game_over_text = font.render(
             "GAME OVER!", True, (255, 50, 50)
         )
+        restart_text = font.render(
+            "Press R to restart", True, (255, 255, 255)
+        )
+
         screen.blit(
             game_over_text,
-            (WIDTH // 2 - 100, HEIGHT // 2)
+            (WIDTH // 2 - 100, HEIGHT // 2 - 30)
         )
-        pygame.display.flip()
-        pygame.time.wait(2000)
-        running = False
-        continue
+        screen.blit(
+            restart_text,
+            (WIDTH // 2 - 110, HEIGHT // 2 + 20)
+        )
 
-    # Draw player
-    player.draw(screen)
+    # All enemies defeated
+    if (
+        all(hp <= 0 for hp in enemy_health)
+        and len(coins) > 0
+        and not game_won
+        and health > 0
+   ):
+        defeated_text = font.render(
+          "ALL ENEMIES DEFEATED!",
+           True,
+           (255, 255, 0)
+       )
+        screen.blit(
+          defeated_text,
+          (WIDTH // 2 - 170, HEIGHT // 2 - 50)
+       )
 
     # Update display
     pygame.display.flip()
