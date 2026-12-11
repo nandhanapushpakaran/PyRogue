@@ -64,16 +64,31 @@ class Enemy:
             self.x, self.y, self.size, self.size
         )
 
-    def move_towards_player(self, player):
-        if self.x < player.x:
-            self.x += self.speed
-        elif self.x > player.x:
-            self.x -= self.speed
+    def move_towards_player(self, player, offset_x=0, offset_y=0, walls=None):
+       target_x = player.x + offset_x
+       target_y = player.y + offset_y
 
-        if self.y < player.y:
-            self.y += self.speed
-        elif self.y > player.y:
-            self.y -= self.speed
+       old_x = self.x
+       old_y = self.y
+
+       if self.x < target_x:
+         self.x += self.speed
+       elif self.x > target_x:
+         self.x -= self.speed
+
+       if not any(self.get_rect().colliderect(wall) for wall in walls or []):
+            pass
+       else:
+            self.x = old_x
+
+       if self.y < target_y:
+           self.y += self.speed
+       elif self.y > target_y:
+           self.y -= self.speed
+
+       if any(self.get_rect().colliderect(wall) for wall in walls or []):
+          self.x = old_x
+          self.y = old_y
 
     def draw(self, screen):
         pygame.draw.rect(
@@ -82,11 +97,24 @@ class Enemy:
             self.get_rect()
         )
 
-
-
 # Enemy settings
-enemy = Enemy()
-enemy_health = 30
+enemies = [
+    Enemy(),
+    Enemy(),
+    Enemy()
+]
+
+# Give each enemy a different starting position
+enemies[0].x = 600
+enemies[0].y = 300
+
+enemies[1].x = 200
+enemies[1].y = 100
+
+enemies[2].x = 600
+enemies[2].y = 450
+
+enemy_health = [30, 30, 30]
 attack_damage = 10
 
 # Tile settings
@@ -133,11 +161,13 @@ wall_rects.append(pygame.Rect(200, 200, 160, 40))
 wall_rects.append(pygame.Rect(480, 320, 40, 120))
 wall_rects.append(pygame.Rect(280, 440, 120, 40))
 
+
 running = True
 
 while running:
     space_pressed = False
 
+    # Handle events
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -148,38 +178,56 @@ while running:
 
     # Player movement
     keys = pygame.key.get_pressed()
-
-    if space_pressed and enemy_health > 0:
-      if player.get_rect().colliderect(enemy.get_rect()):
-        enemy_health = max(0, enemy_health - attack_damage)
-        print("Enemy health:", enemy_health)
-        
     player.move(keys, wall_rects)
+
+    # Player attack - only when Spacebar is pressed
+    if space_pressed:
+        print("SPACEBAR ATTACK DETECTED")
+        for i, enemy in enumerate(enemies):
+            if enemy_health[i] > 0:
+                if player.get_rect().colliderect(enemy.get_rect()):
+                    enemy_health[i] = max(
+                        0, enemy_health[i] - attack_damage
+                    )
+                    print(f"Enemy {i + 1} health: {enemy_health[i]}")
+                    break
 
     # Collect coins
     player_rect = player.get_rect()
 
     collected_coins = [
-    coin for coin in coins
-    if player_rect.colliderect(coin)
-    ] 
+        coin for coin in coins
+        if player_rect.colliderect(coin)
+    ]
 
     score += len(collected_coins)
 
     coins = [
-      coin for coin in coins
-      if not player_rect.colliderect(coin)
-  ]
-    # Enemy AI - chase the player
-    enemy.move_towards_player(player)
+        coin for coin in coins
+        if not player_rect.colliderect(coin)
+    ]
+
+    # Enemy AI
+    enemy_offsets = [
+    (-60, 0),
+    (60, 0),
+    (0, -60)
+    ]
+
+    for i, enemy in enumerate(enemies):
+       if enemy_health[i] > 0:
+           offset_x, offset_y = enemy_offsets[i]
+           enemy.move_towards_player(player, offset_x, offset_y)
 
     # Enemy collision and player damage
     current_time = pygame.time.get_ticks()
 
-    if player.get_rect().colliderect(enemy.get_rect()):
-        if current_time - last_damage_time >= damage_cooldown:
-           health -= enemy_damage
-           last_damage_time = current_time
+    for i, enemy in enumerate(enemies):
+        if enemy_health[i] > 0:
+            if player.get_rect().colliderect(enemy.get_rect()):
+                if current_time - last_damage_time >= damage_cooldown:
+                    health -= enemy_damage
+                    last_damage_time = current_time
 
     # Draw background
     screen.fill((25, 25, 35))
@@ -194,7 +242,7 @@ while running:
                 1
             )
 
-    # Draw dungeon walls
+    # Draw walls
     for wall in wall_rects:
         pygame.draw.rect(screen, WALL_COLOR, wall)
 
@@ -203,49 +251,48 @@ while running:
         pygame.draw.ellipse(screen, COIN_COLOR, coin)
 
     # Draw score
-    score_text = font.render(f"Score: {score}", True, (255, 255, 255))
+    score_text = font.render(
+        f"Score: {score}", True, (255, 255, 255)
+    )
     screen.blit(score_text, (10, 10))
 
-    # Draw health
-
+    # Draw player health
     health_text = font.render(
-    f"Health: {health}",
-    True,
-    (255, 80, 80)
-    ) 
+        f"Health: {health}", True, (255, 80, 80)
+    )
     screen.blit(health_text, (10, 45))
+
+    # Draw enemies
+    for i, enemy in enumerate(enemies):
+        if enemy_health[i] > 0:
+            enemy.draw(screen)
+
+    # All enemies defeated
+    if all(hp <= 0 for hp in enemy_health):
+        defeated_text = font.render(
+            "ALL ENEMIES DEFEATED!",
+            True,
+            (255, 255, 0)
+        )
+        screen.blit(
+            defeated_text,
+            (WIDTH // 2 - 170, HEIGHT // 2 - 50)
+        )
 
     # Game over
     if health <= 0:
         game_over_text = font.render(
-            "GAME OVER!",
-            True,
-            (255, 50, 50)
-    )
-
+            "GAME OVER!", True, (255, 50, 50)
+        )
         screen.blit(
-           game_over_text,
-           (WIDTH // 2 - 100, HEIGHT // 2)
-    )
-
+            game_over_text,
+            (WIDTH // 2 - 100, HEIGHT // 2)
+        )
         pygame.display.flip()
         pygame.time.wait(2000)
         running = False
         continue
 
-    # Draw enemy
-    if enemy_health > 0:
-       enemy.draw(screen)
-    else:
-         defeated_text = font.render(
-             "ENEMY DEFEATED!",
-              True,
-              (255, 255, 0)
-         )
-         screen.blit(
-             defeated_text,
-             (WIDTH // 2 - 100, HEIGHT // 2 - 50)
-         )
     # Draw player
     player.draw(screen)
 
