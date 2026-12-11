@@ -101,6 +101,11 @@ font = pygame.font.Font(None, 36)
 score = 0
 health = 100
 
+# Enemy damage settings
+enemy_damage = 10
+damage_cooldown = 1000  # milliseconds
+last_damage_time = 0
+
 # Create dungeon walls
 wall_rects = []
 
@@ -137,18 +142,13 @@ while running:
     keys = pygame.key.get_pressed()
     player.move(keys, wall_rects)
 
-    # Get player collision rectangle
-    player_rect = player.get_rect()
-
     # Collect coins
-    player_rect = pygame.Rect(
-    player.x, player.y, player.size, player.size
-    )
+    player_rect = player.get_rect()
 
     collected_coins = [
     coin for coin in coins
     if player_rect.colliderect(coin)
-    ]
+    ] 
 
     score += len(collected_coins)
 
@@ -158,6 +158,14 @@ while running:
   ]
     # Enemy AI - chase the player
     enemy.move_towards_player(player)
+
+    # Enemy collision and player damage
+    current_time = pygame.time.get_ticks()
+
+    if player.get_rect().colliderect(enemy.get_rect()):
+        if current_time - last_damage_time >= damage_cooldown:
+           health -= enemy_damage
+           last_damage_time = current_time
 
     # Draw background
     screen.fill((25, 25, 35))
@@ -184,6 +192,8 @@ while running:
     score_text = font.render(f"Score: {score}", True, (255, 255, 255))
     screen.blit(score_text, (10, 10))
 
+    # Draw health
+
     health_text = font.render(
     f"Health: {health}",
     True,
@@ -191,12 +201,31 @@ while running:
     ) 
     screen.blit(health_text, (10, 45))
 
+    # Game over
+    if health <= 0:
+        game_over_text = font.render(
+            "GAME OVER!",
+            True,
+            (255, 50, 50)
+    )
+
+        screen.blit(
+           game_over_text,
+           (WIDTH // 2 - 100, HEIGHT // 2)
+    )
+
+        pygame.display.flip()
+        pygame.time.wait(2000)
+        running = False
+        continue
+
     # Draw enemy
     enemy.draw(screen)
 
     # Draw player
     player.draw(screen)
 
+    # Update display
     pygame.display.flip()
     clock.tick(60)
 
