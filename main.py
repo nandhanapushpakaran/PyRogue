@@ -130,6 +130,7 @@ font = pygame.font.Font(None, 36)
 # Score and health
 score = 0
 health = 100
+game_won = False
 
 # Enemy damage settings
 enemy_damage = 10
@@ -206,6 +207,9 @@ while running:
         coin for coin in coins
         if not player_rect.colliderect(coin)
     ]
+    # Check if all coins have been collected
+    if len(coins) == 0:
+       game_won = True
 
     # Enemy AI
     enemy_offsets = [
@@ -213,16 +217,17 @@ while running:
     (60, 0),
     (0, -60)
     ]
-
-    for i, enemy in enumerate(enemies):
+    if not game_won:
+     for i, enemy in enumerate(enemies):
        if enemy_health[i] > 0:
            offset_x, offset_y = enemy_offsets[i]
            enemy.move_towards_player(player, offset_x, offset_y)
 
     # Enemy collision and player damage
-    current_time = pygame.time.get_ticks()
+    if not game_won:
+     current_time = pygame.time.get_ticks()
 
-    for i, enemy in enumerate(enemies):
+     for i, enemy in enumerate(enemies):
         if enemy_health[i] > 0:
             if player.get_rect().colliderect(enemy.get_rect()):
                 if current_time - last_damage_time >= damage_cooldown:
@@ -261,6 +266,19 @@ while running:
         f"Health: {health}", True, (255, 80, 80)
     )
     screen.blit(health_text, (10, 45))
+
+    # Display victory message
+    if game_won:
+        win_font = pygame.font.Font(None, 80)
+        win_text = win_font.render(
+            "YOU WIN!", True, (0, 255, 0)
+        )
+
+        win_rect = win_text.get_rect(
+            center=(WIDTH // 2, HEIGHT // 2)
+        )
+
+        screen.blit(win_text, win_rect)
 
     # Draw enemies
     for i, enemy in enumerate(enemies):
