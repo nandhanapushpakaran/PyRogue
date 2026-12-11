@@ -86,6 +86,8 @@ class Enemy:
 
 # Enemy settings
 enemy = Enemy()
+enemy_health = 30
+attack_damage = 10
 
 # Tile settings
 TILE_SIZE = 40
@@ -140,6 +142,12 @@ while running:
 
     # Player movement
     keys = pygame.key.get_pressed()
+    if keys[pygame.K_SPACE]:
+      if enemy_health > 0:
+        if player.get_rect().colliderect(enemy.get_rect()):
+            enemy_health -= attack_damage
+            enemy_health = max(0, enemy_health)
+            print("Enemy health:", enemy_health)
     player.move(keys, wall_rects)
 
     # Collect coins
@@ -220,7 +228,8 @@ while running:
         continue
 
     # Draw enemy
-    enemy.draw(screen)
+    if enemy_health > 0:
+       enemy.draw(screen)
 
     # Draw player
     player.draw(screen)
