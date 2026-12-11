@@ -136,18 +136,24 @@ wall_rects.append(pygame.Rect(280, 440, 120, 40))
 running = True
 
 while running:
+    space_pressed = False
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
 
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                space_pressed = True
+
     # Player movement
     keys = pygame.key.get_pressed()
-    if keys[pygame.K_SPACE]:
-      if enemy_health > 0:
-        if player.get_rect().colliderect(enemy.get_rect()):
-            enemy_health -= attack_damage
-            enemy_health = max(0, enemy_health)
-            print("Enemy health:", enemy_health)
+
+    if space_pressed and enemy_health > 0:
+      if player.get_rect().colliderect(enemy.get_rect()):
+        enemy_health = max(0, enemy_health - attack_damage)
+        print("Enemy health:", enemy_health)
+        
     player.move(keys, wall_rects)
 
     # Collect coins
@@ -230,7 +236,16 @@ while running:
     # Draw enemy
     if enemy_health > 0:
        enemy.draw(screen)
-
+    else:
+         defeated_text = font.render(
+             "ENEMY DEFEATED!",
+              True,
+              (255, 255, 0)
+         )
+         screen.blit(
+             defeated_text,
+             (WIDTH // 2 - 100, HEIGHT // 2 - 50)
+         )
     # Draw player
     player.draw(screen)
 
