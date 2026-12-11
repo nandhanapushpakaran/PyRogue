@@ -10,11 +10,45 @@ HEIGHT = 600
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("PyRogue")
 
-# Player settings
-player_x = 400
-player_y = 300
-player_size = 40
-player_speed = 5
+
+# Player class
+class Player:
+    def __init__(self):
+        self.x = 400
+        self.y = 300
+        self.size = 40
+        self.speed = 5
+        self.color = (50, 200, 100)
+
+    def get_rect(self):
+        return pygame.Rect(
+            self.x, self.y, self.size, self.size
+        )
+
+    def move(self, keys, walls):
+        new_x = self.x
+        new_y = self.y
+
+        if keys[pygame.K_LEFT]:
+            new_x -= self.speed
+        if keys[pygame.K_RIGHT]:
+            new_x += self.speed
+        if keys[pygame.K_UP]:
+            new_y -= self.speed
+        if keys[pygame.K_DOWN]:
+            new_y += self.speed
+
+        new_rect = pygame.Rect(
+            new_x, new_y, self.size, self.size
+        )
+
+        if not any(new_rect.colliderect(wall) for wall in walls):
+            self.x = new_x
+            self.y = new_y
+
+    def draw(self, screen):
+        pygame.draw.rect(screen, self.color, self.get_rect())
+
 
 # Enemy settings
 enemy_x = 600
@@ -29,6 +63,7 @@ TILE_SIZE = 40
 WALL_COLOR = (100, 100, 120)
 
 clock = pygame.time.Clock()
+player = Player()
 font = pygame.font.Font(None, 36)
 
 # Score and health
@@ -69,32 +104,14 @@ while running:
 
     # Player movement
     keys = pygame.key.get_pressed()
+    player.move(keys, wall_rects)
 
-    new_x = player_x
-    new_y = player_y
-
-    if keys[pygame.K_LEFT]:
-        new_x -= player_speed
-    if keys[pygame.K_RIGHT]:
-        new_x += player_speed
-    if keys[pygame.K_UP]:
-        new_y -= player_speed
-    if keys[pygame.K_DOWN]:
-        new_y += player_speed
-
-    # Create player rectangle
-    player_rect = pygame.Rect(
-        new_x, new_y, player_size, player_size
-    )
-
-    # Check wall collision
-    if not any(player_rect.colliderect(wall) for wall in wall_rects):
-        player_x = new_x
-        player_y = new_y
+    # Get player collision rectangle
+    player_rect = player.get_rect()
 
     # Collect coins
     player_rect = pygame.Rect(
-    player_x, player_y, player_size, player_size
+    player.x, player.y, player.size, player.size
     )
 
     collected_coins = [
@@ -108,16 +125,16 @@ while running:
       coin for coin in coins
       if not player_rect.colliderect(coin)
   ]
-    # Enemy AI - chase the player
-    if enemy_x < player_x:
-       enemy_x += enemy_speed
-    elif enemy_x > player_x:
-       enemy_x -= enemy_speed
+        # Enemy AI - chase the player
+    if enemy_x < player.x:
+        enemy_x += enemy_speed
+    elif enemy_x > player.x:
+        enemy_x -= enemy_speed
 
-    if enemy_y < player_y:
-       enemy_y += enemy_speed
-    elif enemy_y > player_y:
-       enemy_y -= enemy_speed
+    if enemy_y < player.y:
+        enemy_y += enemy_speed
+    elif enemy_y > player.y:
+        enemy_y -= enemy_speed
 
     # Draw background
     screen.fill((25, 25, 35))
@@ -159,11 +176,7 @@ while running:
     ) 
 
     # Draw player
-    pygame.draw.rect(
-        screen,
-        (50, 200, 100),
-        (player_x, player_y, player_size, player_size)
-    )
+    player.draw(screen)
 
     pygame.display.flip()
     clock.tick(60)
